@@ -1,0 +1,43 @@
+# mise tasks: build, test and lint. `mise tasks` lists everything.
+
+[tools]
+swift = "6.4.3"
+# Formatter and linters (format, check_code, check_documentation, lint).
+"github:executor-cli/assay-cli" = "1.1.3"
+
+[tasks.build]
+description = "Build the package"
+run = "swift build"
+
+[tasks.test]
+description = "Run the test suite (cross-platform)"
+run = "swift test"
+
+[tasks.format]
+description = "Format the code (assay)"
+run = "assay format ."
+
+[tasks.check_code]
+description = "Lint source code (assay)"
+run = "assay linter code ./Sources --reporter console --config-file .swiftlint.yml"
+
+[tasks.check_documentation]
+description = "Lint code documentation (assay)"
+run = "assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml"
+
+[tasks.lint]
+description = "Run all static checks (format + code + documentation)"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+# assay format has no --lint flag, so format then compare the diff
+before=$(git diff)
+assay format .
+if [[ "$before" != "$(git diff)" ]]; then
+    git diff
+    echo "formatting changed files: commit the result of 'mise run format'" >&2
+    exit 1
+fi
+assay linter code ./Sources --reporter console --config-file .swiftlint.yml
+assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml
+'''
