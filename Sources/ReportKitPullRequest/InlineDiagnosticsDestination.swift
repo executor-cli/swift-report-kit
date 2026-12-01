@@ -6,8 +6,8 @@ import ReportKitCI
 
 /// Publishes each error and warning as a comment on its line of the diff, like Danger.
 ///
-/// Every comment starts with a marker made of the diagnostic fingerprint. A run creates the
-/// missing comments, keeps the existing ones and deletes the ones whose diagnostic is gone.
+/// Every comment starts with a marker, a hidden HTML comment made of the diagnostic fingerprint. Every run
+/// posts the comments again, then deletes the marked comments of the previous runs.
 /// A diagnostic that gets no comment (over the limit, line outside the diff) stays in the
 /// "Diagnostics" table of the summary, which links to the line.
 public struct InlineDiagnosticsDestination: ReportDestination {
@@ -26,7 +26,7 @@ public struct InlineDiagnosticsDestination: ReportDestination {
     ///   - comments: The repository of the diff comments.
     ///   - number: The pull request number, or the merge request IID.
     ///   - limit: The most comments a run creates. The default is 50.
-    ///   - warn: Receives a line when one comment cannot be created.
+    ///   - warn: Receives a line when one comment cannot be created or deleted.
     public init(
         comments: any DiffCommentsRepository,
         number: Int,
@@ -40,25 +40,15 @@ public struct InlineDiagnosticsDestination: ReportDestination {
     }
 
     public func publish(_ report: CIReport) async throws {
-        let wanted = report.diagnostics.filter { $0.location != nil }
-        let existing = try await comments.list(mergeRequestIID: number)
-        var known = Set<String>()
-        let wantedPrints = Set(wanted.map(\.fingerprint))
-        for comment in existing {
-            guard let print = Self.fingerprint(in: comment.body) else { continue }
+        let previous = try await comments.list(mergeRequestIID: number)
+            .filter { Self.fingerprint(in: $0.body) != nil }
+        var posted = Set<String>()
+        for diagnostic in report.diagnostics {
+            guard posted.count < limit,
+                  let location = diagnostic.location,
+                  posted.insert(diagnostic.fingerprint).inserted
+            else { continue }
 
-            if wantedPrints.contains(print) {
-                known.insert(print)
-            } else {
-                try await comments.delete(mergeRequestIID: number, objectID: comment.id)
-            }
-        }
-        var created = 0
-        for diagnostic in wanted where !known.contains(diagnostic.fingerprint) {
-            guard created < limit, let location = diagnostic.location else { continue }
-
-            created += 1
-            known.insert(diagnostic.fingerprint)
             let request = DiffCommentRequest(
                 path: location.file,
                 line: location.line,
@@ -68,6 +58,13 @@ public struct InlineDiagnosticsDestination: ReportDestination {
                 _ = try await comments.create(mergeRequestIID: number, requestBody: request)
             } catch {
                 warn("warning: no inline comment for \(location.file):\(location.line): \(error)")
+            }
+        }
+        for comment in previous {
+            do {
+                try await comments.delete(mergeRequestIID: number, objectID: comment.id)
+            } catch {
+                warn("warning: inline comment \(comment.id) not deleted: \(error)")
             }
         }
     }

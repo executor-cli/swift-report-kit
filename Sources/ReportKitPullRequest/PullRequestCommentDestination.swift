@@ -6,8 +6,8 @@ import ReportKitCI
 
 /// Publishes a report as one comment on a pull request or merge request.
 ///
-/// The comment starts with ``marker``. The next run finds it again and updates it,
-/// so a pull request never collects one comment per run.
+/// The comment starts with ``marker``, a hidden HTML comment. Every run posts a new comment, then deletes the
+/// ones of the previous runs, so the report is the latest activity and never piles up.
 public struct PullRequestCommentDestination: ReportDestination {
     /// The first line of the comment, used to find it again.
     public static let marker = "<!-- executor-report -->"
@@ -34,17 +34,16 @@ public struct PullRequestCommentDestination: ReportDestination {
     }
 
     public func publish(_ report: CIReport) async throws {
-        let body = Self.marker + "\n" + renderer.render(report.blocks)
-        let request = NotesMergeRequestRequest.create(body: body)
-        // Oldest first: the comment of the first run stays on the first page.
+        // Newest first: with a paged listing, the comment of the previous run is on the first page.
         let page = try await notes.list(
             mergeRequestIID: number,
-            queryParameters: QueryParametersNotesMergeRequest(orderBy: "created_at", sort: "asc")
+            queryParameters: QueryParametersNotesMergeRequest(orderBy: "created_at", sort: "desc")
         )
-        if let existing = page.data.first(where: { $0.body.hasPrefix(Self.marker) }) {
-            _ = try await notes.update(mergeRequestIID: number, objectID: existing.id, requestBody: request)
-        } else {
-            _ = try await notes.create(mergeRequestIID: number, requestBody: request)
+        let previous = page.data.filter { $0.body.hasPrefix(Self.marker) }
+        let body = Self.marker + "\n" + renderer.render(report.blocks)
+        _ = try await notes.create(mergeRequestIID: number, requestBody: .create(body: body))
+        for note in previous {
+            try await notes.delete(mergeRequestIID: number, objectID: note.id)
         }
     }
 }
