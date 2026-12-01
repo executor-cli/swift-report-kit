@@ -38,7 +38,7 @@ jobs:
           - name: Build (iOS, macOS)
             task: build-platforms
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: amine2233/ci-shared/actions/mise-run@1.3.2
         with:
           tasks: ${{ matrix.task }}
