@@ -28,7 +28,7 @@ print(renderer.render(blocks))
 ## Installation
 
 ```swift
-.package(url: "https://github.com/executor-cli/swift-report-kit.git", from: "1.0.0")
+.package(url: "https://github.com/executor-cli/swift-report-kit.git", from: "1.1.0")
 // then add .product(name: "ReportKit", package: "swift-report-kit") to your target
 ```
 

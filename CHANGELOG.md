@@ -1,3 +1,12 @@
+# [1.1.0](https://github.com/executor-cli/swift-report-kit/compare/1.0.0...1.1.0) (2026-12-01)
+
+
+## Features
+
+
+* replace the pull request comments on every run (#4) ([3ca2398](https://github.com/executor-cli/swift-report-kit/commit/3ca2398587a1db7832a8879dc9a8153e68995623))
+
+
 # 1.0.0 (2026-12-01)
 
 
