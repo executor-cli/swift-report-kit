@@ -9,6 +9,7 @@ final class NotesMock: NotesMergeRequestRepository, @unchecked Sendable {
     var existing: [MergeRequestNote] = []
     private(set) var created: [String] = []
     private(set) var updated: [(Int, String)] = []
+    private(set) var deleted: [Int] = []
 
     static func note(id: Int, body: String) -> MergeRequestNote {
         let author = Author(
@@ -40,7 +41,9 @@ final class NotesMock: NotesMergeRequestRepository, @unchecked Sendable {
         return Self.note(id: objectID, body: requestBody?.body ?? "")
     }
 
-    func delete(mergeRequestIID: Int, objectID: Int) async throws {}
+    func delete(mergeRequestIID: Int, objectID: Int) async throws {
+        lock.withLock { deleted.append(objectID) }
+    }
 
     func list(
         mergeRequestIID: Int,

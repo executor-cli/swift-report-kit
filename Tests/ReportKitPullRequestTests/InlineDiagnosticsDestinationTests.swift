@@ -28,8 +28,8 @@ struct InlineDiagnosticsDestinationTests {
         #expect(mock.created.first?.body.hasPrefix(InlineDiagnosticsDestination.markerPrefix) == true)
     }
 
-    @Test("Keeps existing comments and deletes the stale ones")
-    func upsertsAndDeletes() async throws {
+    @Test("Posts every comment again and deletes the marked ones of the previous run")
+    func replacesComments() async throws {
         let kept = diagnostic(1)
         let mock = DiffCommentsMock()
         mock.existing = [
@@ -38,9 +38,9 @@ struct InlineDiagnosticsDestinationTests {
             DiffComment(id: 12, body: "human comment", path: "A.swift", line: 4)
         ]
         let destination = InlineDiagnosticsDestination(comments: mock, number: 3)
-        try await destination.publish(report([kept, diagnostic(2)]))
-        #expect(mock.deleted == [11])
-        #expect(mock.created.map(\.line) == [2])
+        try await destination.publish(report([kept, diagnostic(2), kept]))
+        #expect(mock.created.map(\.line) == [1, 2])
+        #expect(mock.deleted == [10, 11])
     }
 
     @Test("Stops at the limit")

@@ -14,8 +14,8 @@ through the repositories of `swift-git-provider-kit`, so the same destinations w
 
 | Destination | Repository | Behavior |
 | --- | --- | --- |
-| ``PullRequestCommentDestination`` | `NotesMergeRequestRepository` | One comment, updated on every run. |
-| ``InlineDiagnosticsDestination`` | `DiffCommentsRepository` | Creates new comments, keeps the existing ones, deletes the fixed ones. |
+| ``PullRequestCommentDestination`` | `NotesMergeRequestRepository` | One comment, posted again on every run. |
+| ``InlineDiagnosticsDestination`` | `DiffCommentsRepository` | One comment per diagnostic, posted again on every run. |
 
 ### Publish on a GitLab merge request
 
@@ -103,6 +103,13 @@ jobs:
         env:
           REPORT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
+
+### Replacing the previous run
+
+Every comment starts with a hidden HTML comment: `<!-- executor-report -->` for the summary and
+`<!-- executor-report:<fingerprint> -->` for a line comment. A run posts its comments first, then deletes
+the comments of the previous runs that carry a marker, so the report is always the latest activity of the
+pull request. Comments without a marker, such as the ones people write, are never touched.
 
 ### Limits
 
