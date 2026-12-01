@@ -1,5 +1,6 @@
 import Foundation
-@testable import ReportKit
+import ReportKit
+@testable import ReportKitCI
 
 /// A destination that records the reports it receives and can fail.
 final class ReportDestinationMock: ReportDestination, @unchecked Sendable {
@@ -19,7 +20,9 @@ final class ReportDestinationMock: ReportDestination, @unchecked Sendable {
 
     func publish(_ report: CIReport) async throws {
         lock.withLock { reports.append(report) }
-        if let error { throw error }
+        if let error {
+            throw error
+        }
     }
 }
 

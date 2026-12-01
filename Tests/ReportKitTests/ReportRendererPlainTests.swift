@@ -72,7 +72,7 @@ struct ReportRendererPlainTests {
 
     @Test
     func printsStatusWithoutColorsEvenOnAColorTerminal() {
-        let plain = ReportRendererFactory.make(.plain, environment: ["GITLAB_CI": "true"], isTerminal: true)
+        let plain = ReportRendererFactory.make(.plain, environment: [:], isTerminal: true)
 
         let output = plain.render([
             .status(.passed, text: "ok"),

@@ -1,10 +1,11 @@
+import ReportKit
 import Testing
-@testable import ReportKit
+@testable import ReportKitCI
 
 struct CIReportTests {
     @Test
     func rendersAsMarkdownWithADiagnosticsTable() {
-        let renderer = ReportRendererMarkdown(linker: SourceLinkerFactory.make(environment: [:]))
+        let renderer = ReportRendererFactory.make(.markdown, environment: [:], isTerminal: false)
 
         let output = renderer.render(Sample.report.blocks)
 
@@ -24,21 +25,6 @@ struct CIReportTests {
             "| warning | Sources/A.swift:3 | unused |"
         ]
         #expect(output == expected.joined(separator: "\n") + "\n")
-    }
-
-    @Test
-    func linksTheLocationsOfTheDiagnostics() {
-        let environment = [
-            "GITHUB_SERVER_URL": "https://github.com",
-            "GITHUB_REPOSITORY": "org/repo",
-            "GITHUB_SHA": "abc123"
-        ]
-        let renderer = ReportRendererMarkdown(linker: SourceLinkerFactory.make(environment: environment))
-
-        let output = renderer.render(Sample.report.blocks)
-
-        let link = "https://github.com/org/repo/blob/abc123/Sources/A.swift#L3"
-        #expect(output.contains("| warning | [Sources/A.swift:3](\(link)) | unused |"))
     }
 
     @Test

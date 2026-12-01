@@ -47,14 +47,42 @@ A `ReportTable` has column titles, rows, one alignment per column and an optiona
 | `.plain` | The console layout without colors, for files and logs. |
 | `.markdown` | Markdown tables (`\|` escaped), `<details>`, ✅ ❌ ⚠️ for status, links to source lines. |
 
-Colors are used when the output is a terminal or `GITLAB_CI=true`, and never when `NO_COLOR` is set.
+Colors are used when `isTerminal` is true (it checks the standard output by default), and never when
+`NO_COLOR` is set.
 
 ## Source links
 
-`SourceLinkerFactory.make(environment:)` builds `…/blob/<sha>/<path>#L<line>` links from
-`GITHUB_SERVER_URL`, `GITHUB_REPOSITORY` and `GITHUB_SHA` (GitHub), or
-`…/-/blob/<sha>/<path>#L<line>` from `CI_PROJECT_URL` and `CI_COMMIT_SHA` (GitLab).
-Locally there is no link. File paths must be relative to the root of the repository.
+Pass a `SourceLinker` to `ReportRendererFactory.make(.markdown, linker:)` to turn cells that have a
+`ReportLocation` into links. Without one, cells stay plain text. ReportKit reads no CI variable:
+the CI libraries below build the links for each provider.
+
+## CI libraries
+
+Each library is a separate product, so a tool only links what it uses. Only `ReportKitPullRequest`
+depends on `swift-git-provider-kit`.
+
+| Product | Content |
+| --- | --- |
+| `ReportKit` | Blocks and renderers. Foundation only. |
+| `ReportKitCI` | `CIReport`, `ReportStore`, `ReportPublisher`, console and JSON destinations. |
+| `ReportKitGitHub` | `GitHubReportFactory`: source links, step summary (`GITHUB_STEP_SUMMARY`). |
+| `ReportKitGitLab` | `GitLabReportFactory`: source links, Code Quality report, colors in job logs. |
+| `ReportKitPullRequest` | One summary comment and inline diagnostics on a pull or merge request. |
+
+```swift
+import ReportKit
+import ReportKitCI
+import ReportKitGitLab
+
+let renderer = ReportRendererFactory.make(
+    .console,
+    isTerminal: GitLabReportFactory.showsColors(),
+    linker: GitLabReportFactory.sourceLinker()
+)
+let publisher = ReportPublisher()
+await publisher.register(ReportDestinationFactory.console(renderer: renderer))
+await publisher.register(GitLabReportFactory.codeQuality()) // gl-code-quality-report.json
+```
 
 ## Add a renderer
 

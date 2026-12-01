@@ -1,0 +1,44 @@
+# Shared CI from amine2233/ci-shared: the logic lives in mise.toml, this file only wires the jobs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # Lint + PR title check (pull requests only) and `mise run test` on macOS (and Linux when enabled).
+  ci:
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: amine2233/ci-shared/.github/workflows/ci.yml@1.3.2
+    with:
+      macos-runner: macos-15
+      enable-linux: true
+      enable-lint: true
+      enable-coverage: false
+      enable-title-check: true
+
+  # What the shared workflow cannot express: every Apple platform (and the sample app, if any).
+  apple-platforms:
+    name: ${{ matrix.name }}
+    runs-on: macos-15
+    # Its own group: sharing the reusable workflow's `ci-<workflow>-<ref>` group would make the jobs cancel each other.
+    concurrency:
+      group: apple-${{ matrix.task }}-${{ github.ref }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Test (iOS Simulator)
+            task: test-ios
+          - name: Build (iOS, macOS)
+            task: build-platforms
+    steps:
+      - uses: actions/checkout@v4
+      - uses: amine2233/ci-shared/actions/mise-run@1.3.2
+        with:
+          tasks: ${{ matrix.task }}

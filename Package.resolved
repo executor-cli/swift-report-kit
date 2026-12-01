@@ -1,0 +1,78 @@
+{
+  "originHash" : "60dbe86c470a3e8b8c2d099c22c05de66b74e0a0fdcc4c1dce95621990edf9c9",
+  "pins" : [
+    {
+      "identity" : "github-rest-api-swift-openapi",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/wei18/github-rest-api-swift-openapi.git",
+      "state" : {
+        "revision" : "68e895c69d1cbda4e3f09091a0697d67357d1d23",
+        "version" : "3.0.17"
+      }
+    },
+    {
+      "identity" : "swift-collections",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-collections",
+      "state" : {
+        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
+        "version" : "1.7.7"
+      }
+    },
+    {
+      "identity" : "swift-git-provider-kit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amine2233/swift-git-provider-kit",
+      "state" : {
+        "revision" : "396263888d0d99365a368b41fead4f9450bdc705",
+        "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "swift-http-types",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-http-types",
+      "state" : {
+        "revision" : "bff4b6903cdc99dda49649dd52f46c11cfd3ed50",
+        "version" : "1.8.0"
+      }
+    },
+    {
+      "identity" : "swift-networking-middle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amine2233/swift-networking-middle",
+      "state" : {
+        "revision" : "d0ab86c0e721e2cfba6c7d1b77c7a5dad3efda83",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "swift-networking-middle-openapi-runtime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/amine2233/swift-networking-middle-openapi-runtime",
+      "state" : {
+        "revision" : "5777ed4dddd0b693d0f5846a087f1626f61d90ab",
+        "version" : "1.0.0"
+      }
+    },
+    {
+      "identity" : "swift-openapi-runtime",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-openapi-runtime",
+      "state" : {
+        "revision" : "b9ebb3f06f1dac717156a04f0919ad444cbcf8f5",
+        "version" : "1.13.4"
+      }
+    },
+    {
+      "identity" : "swift-openapi-urlsession",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-openapi-urlsession",
+      "state" : {
+        "revision" : "c97e0f0187d95542b4a254f5bb4dc67f43bf73c9",
+        "version" : "1.4.0"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -12,7 +12,7 @@ public enum ReportRendererKind: Sendable, Equatable {
     case console
     /// The console layout without colors, for files and logs.
     case plain
-    /// Markdown for GitHub and GitLab, with links to source lines when the CI environment allows it.
+    /// Markdown, with links to source lines when a ``SourceLinker`` is given.
     case markdown
 }
 
@@ -20,25 +20,26 @@ public enum ReportRendererKind: Sendable, Equatable {
 public enum ReportRendererFactory {
     /// - Parameters:
     ///   - kind: The renderer to create.
-    ///   - environment: The environment variables, read for colors and source links.
-    ///   - isTerminal: Whether the output is a terminal. Colors need a terminal or `GITLAB_CI=true`
-    ///     (GitLab job logs show colors without a terminal), and are never used with `NO_COLOR`.
+    ///   - environment: The environment variables, read for `NO_COLOR`.
+    ///   - isTerminal: Whether the output supports colors. Colors are never used with `NO_COLOR`.
+    ///   - linker: Builds the links of cells that have a location, for Markdown. No link when `nil`.
     public static func make(
         _ kind: ReportRendererKind,
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        isTerminal: Bool = isatty(STDOUT_FILENO) != 0
+        isTerminal: Bool = isatty(STDOUT_FILENO) != 0,
+        linker: (any SourceLinker)? = nil
     ) -> any ReportRenderer {
         switch kind {
         case .console:
-            return ReportRendererConsole(colored: isColored(environment: environment, isTerminal: isTerminal))
+            ReportRendererConsole(colored: isColored(environment: environment, isTerminal: isTerminal))
         case .plain:
-            return ReportRendererPlain()
+            ReportRendererPlain()
         case .markdown:
-            return ReportRendererMarkdown(linker: SourceLinkerFactory.make(environment: environment))
+            ReportRendererMarkdown(linker: linker)
         }
     }
 
     static func isColored(environment: [String: String], isTerminal: Bool) -> Bool {
-        (isTerminal || environment["GITLAB_CI"] == "true") && environment["NO_COLOR"] == nil
+        isTerminal && environment["NO_COLOR"] == nil
     }
 }

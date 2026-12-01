@@ -1,4 +1,5 @@
 import Foundation
+import ReportKit
 
 /// A place a ``CIReport`` is published to: the console, a file, a pull request...
 public protocol ReportDestination: Sendable {

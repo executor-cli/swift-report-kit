@@ -1,4 +1,5 @@
 import Foundation
+import ReportKit
 
 /// The outcome of one destination.
 public struct ReportPublishResult: Sendable, Equatable {

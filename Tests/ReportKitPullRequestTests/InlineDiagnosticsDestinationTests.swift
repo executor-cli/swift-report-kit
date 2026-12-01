@@ -1,8 +1,9 @@
 import Foundation
 import GitProviderModel
 import ReportKit
+import ReportKitCI
 import Testing
-@testable import ReportKitPublishing
+@testable import ReportKitPullRequest
 
 @Suite("InlineDiagnosticsDestination")
 struct InlineDiagnosticsDestinationTests {
@@ -46,7 +47,7 @@ struct InlineDiagnosticsDestinationTests {
     func respectsLimit() async throws {
         let mock = DiffCommentsMock()
         let destination = InlineDiagnosticsDestination(comments: mock, number: 3, limit: 2)
-        try await destination.publish(report((1...5).map { diagnostic($0) }))
+        try await destination.publish(report((1 ... 5).map { diagnostic($0) }))
         #expect(mock.created.count == 2)
     }
 
@@ -72,6 +73,11 @@ struct InlineDiagnosticsDestinationTests {
 final class LinesBox: @unchecked Sendable {
     private let lock = NSLock()
     private var storage: [String] = []
-    var values: [String] { lock.withLock { storage } }
-    func add(_ line: String) { lock.withLock { storage.append(line) } }
+    var values: [String] {
+        lock.withLock { storage }
+    }
+
+    func add(_ line: String) {
+        lock.withLock { storage.append(line) }
+    }
 }

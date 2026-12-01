@@ -1,4 +1,5 @@
 import Foundation
+import ReportKit
 
 /// Keeps the report of a job in a file, so every command of the job adds its part to it.
 public protocol ReportStore: Sendable {
@@ -26,6 +27,7 @@ struct ReportStoreDefault: ReportStore {
 
     func load() throws -> CIReport? {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
+
         return try JSONDecoder().decode(CIReport.self, from: Data(contentsOf: fileURL))
     }
 
@@ -39,6 +41,7 @@ struct ReportStoreDefault: ReportStore {
 
     func reset() throws {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+
         try FileManager.default.removeItem(at: fileURL)
     }
 }

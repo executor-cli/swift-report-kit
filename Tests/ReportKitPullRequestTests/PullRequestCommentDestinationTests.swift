@@ -1,6 +1,7 @@
 import ReportKit
+import ReportKitCI
 import Testing
-@testable import ReportKitPublishing
+@testable import ReportKitPullRequest
 
 @Suite("PullRequestCommentDestination")
 struct PullRequestCommentDestinationTests {

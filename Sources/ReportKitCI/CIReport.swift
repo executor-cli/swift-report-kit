@@ -1,4 +1,5 @@
 import Foundation
+import ReportKit
 
 /// How serious a ``ReportDiagnostic`` is.
 public enum ReportDiagnosticSeverity: String, Codable, Sendable, Equatable {
@@ -28,10 +29,10 @@ public struct ReportDiagnostic: Codable, Sendable, Equatable {
     public var fingerprint: String {
         let text = [severity.rawValue, location?.file ?? "", location.map { String($0.line) } ?? "", message]
             .joined(separator: "|")
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        var hash: UInt64 = 0xCBF2_9CE4_8422_2325
         for byte in text.utf8 {
             hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
+            hash = hash &* 0x0000_0100_0000_01B3
         }
         let hex = String(hash, radix: 16)
         return String(repeating: "0", count: 16 - hex.count) + hex
@@ -79,7 +80,7 @@ public struct CIReport: Codable, Sendable, Equatable {
         self.diagnostics = diagnostics
     }
 
-    /// The report as blocks, ready for any ``ReportRenderer``.
+    /// The report as blocks, ready for any `ReportRenderer`.
     public var blocks: [ReportBlock] {
         var blocks: [ReportBlock] = [.heading(level: 1, text: title), .status(status, text: statusText)]
         for section in sections {

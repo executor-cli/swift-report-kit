@@ -1,6 +1,8 @@
 import Foundation
 import GitProviderModel
 import GitProviderNetwork
+import ReportKitCI
+@testable import ReportKitPullRequest
 
 final class NotesMock: NotesMergeRequestRepository, @unchecked Sendable {
     private let lock = NSLock()
@@ -63,12 +65,16 @@ final class DiffCommentsMock: DiffCommentsRepository, @unchecked Sendable {
     private(set) var deleted: [Int] = []
 
     func create(mergeRequestIID: Int, requestBody: DiffCommentRequest) async throws -> DiffComment {
-        if failingLines.contains(requestBody.line) { throw NSError(domain: "mock", code: 422) }
+        if failingLines.contains(requestBody.line) {
+            throw NSError(domain: "mock", code: 422)
+        }
         lock.withLock { created.append(requestBody) }
         return DiffComment(id: 1, body: requestBody.body, path: requestBody.path, line: requestBody.line)
     }
 
-    func list(mergeRequestIID: Int) async throws -> [DiffComment] { existing }
+    func list(mergeRequestIID: Int) async throws -> [DiffComment] {
+        existing
+    }
 
     func update(mergeRequestIID: Int, objectID: Int, body: String) async throws -> DiffComment {
         DiffComment(id: objectID, body: body, path: "", line: 0)

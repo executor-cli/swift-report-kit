@@ -1,5 +1,6 @@
+import ReportKit
 import Testing
-@testable import ReportKit
+@testable import ReportKitCI
 
 struct ReportPublisherTests {
     @Test

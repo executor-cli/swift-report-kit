@@ -1,21 +1,128 @@
-# mise tasks: build, test and lint. `mise tasks` lists everything.
+# Task source of truth for CI — see https://github.com/amine2233/ci-shared.
+# The shared workflows only install mise and run `mise run <task>`: keep the task NAMES stable
+# (`test`, `lint`, `release`, `build_documentations`, …) and change the BODIES here.
 
 [tools]
-swift = "6.4.3"
-# Formatter and linters (format, check_code, check_documentation, lint).
-"github:executor-cli/assay-cli" = "1.1.3"
+swift = "6.4.2"
+"github:executor-cli/executor" = "0.28.5"
+# The release tarball ships only the binary: `assay linter` aborts without the LinterKit resource bundle,
+# so rebuild it next to the binary from the tagged sources.
+[tools."github:executor-cli/assay-cli"]
+version = "1.1.3"
+postinstall = '''
+bundle="$MISE_TOOL_INSTALL_PATH/assay-cli_LinterKit.bundle"
+mkdir -p "$bundle"
+for file in com.raywenderlich.swiftlint.yml swiftlint-missingdoc.yml lint-missing-docs.sh; do
+    curl -fsSL "https://raw.githubusercontent.com/executor-cli/assay-cli/$MISE_TOOL_VERSION/Sources/LinterKit/Resources/$file" -o "$bundle/$file"
+done
+chmod +x "$bundle/lint-missing-docs.sh"
+'''
 
-[tasks.build]
-description = "Build the package"
-run = "swift build"
-
-[tasks.test]
-description = "Run the test suite (cross-platform)"
-run = "swift test"
+[env]
+_.file = { path = ".env.local", redact = false }
 
 [tasks.format]
 description = "Format the code (assay)"
 run = "assay format ."
+
+[tasks.check_format]
+description = "Format the code and fail if anything changed"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+assay format .
+git diff --exit-code
+'''
+
+[tasks.build]
+description = "Build the package"
+run = "Scripts/ci-annotate.sh swift build"
+
+[tasks.test]
+description = "Run the test suite (cross-platform: works on macOS and Linux)"
+run = "Scripts/ci-annotate.sh swift test"
+
+[tasks.test-coverage]
+description = "Run tests with executor-generated coverage report (requires xcrun; macOS only)."
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+executor swift test --enable-code-coverage
+executor test report --report-for-type swift ./
+executor coverage swift --verbose
+'''
+
+[tasks.test-ios]
+description = "Run package tests on the first available iPhone simulator."
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+device_id="$(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+devices = json.load(sys.stdin)["devices"]
+ios = [d for runtime, ds in sorted(devices.items(), reverse=True) if "iOS" in runtime for d in ds if d["name"].startswith("iPhone")]
+print(ios[0]["udid"] if ios else "")
+')"
+if [[ -z "$device_id" ]]; then
+    echo "No available iPhone simulator" >&2
+    exit 1
+fi
+Scripts/ci-annotate.sh xcodebuild test \
+    -scheme swift-report-kit-Package \
+    -destination "id=$device_id" \
+    -derivedDataPath .build/xcode \
+    -quiet
+'''
+
+[tasks.build-platforms]
+description = "Build the libraries for every Apple platform the package supports."
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+for platform in "iOS Simulator" "macOS"; do
+    echo "▸ Building swift-report-kit for $platform"
+    Scripts/ci-annotate.sh xcodebuild build \
+        -scheme swift-report-kit-Package \
+        -destination "generic/platform=$platform" \
+        -derivedDataPath .build/xcode \
+        -quiet
+done
+'''
+
+[tasks.release]
+description = "Run semantic-release. Use --dry-run to preview without publishing."
+usage = '''
+flag "-d --dry-run" help="Preview the release without publishing (no tag, no commit, no GitHub Release)"
+flag "--write-change-log" help="Enable writing a changelog"
+flag "--skip-ci/--no-skip-ci" help="Skip CI (default: --skip-ci)" default="true"
+flag "--verbose" help="Enable verbose mode"
+'''
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+dry_run_opt=""
+if [[ "${usage_dry_run:-}" == "true" ]]; then
+    dry_run_opt="--dry-run"
+fi
+
+enable_changelog_opt=""
+if [[ "${usage_write_change_log:-}" == "true" ]]; then
+    enable_changelog_opt="--write-change-log"
+fi
+
+enable_verbose_opt=""
+if [[ "${usage_verbose:-}" == "true" ]]; then
+    enable_verbose_opt="--verbose"
+fi
+
+skip_ci_opt="--skip-ci"
+if [[ "${usage_skip_ci:-}" == "false" ]]; then
+    skip_ci_opt="--no-skip-ci"
+fi
+
+Scripts/ci-annotate.sh executor release package $dry_run_opt $enable_changelog_opt $enable_verbose_opt $skip_ci_opt --current-directory .
+'''
 
 [tasks.check_code]
 description = "Lint source code (assay)"
@@ -25,19 +132,40 @@ run = "assay linter code ./Sources --reporter console --config-file .swiftlint.y
 description = "Lint code documentation (assay)"
 run = "assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml"
 
+[tasks.check_commit_title]
+description = "Lint the latest commit title against the project's convention."
+run = "executor check-ci commit-title"
+
+# Used by CI's title-check job; GITHUB_TOKEN / COMMENT_TARGET come from the workflow.
+[tasks.check_merge_request_title]
+description = "Lint the pull request title and post the result as a PR comment."
+run = 'executor check-ci merge-request-title --post-comment --comment-token "${GITHUB_TOKEN?}" --comment-target "${COMMENT_TARGET?}"'
+
 [tasks.lint]
 description = "Run all static checks (format + code + documentation)"
+depends = ["check_format", "check_code", "check_documentation"]
+
+[tasks.build_documentations]
+description = "Build the documentation using docc"
+usage = '''
+arg <platform> help="The default platform" default="macOS" {
+    choices "iOS" "macOS"
+}
+flag "--hosting-base-path <hosting-base-path>" help="Hosting base path" default="" env="HOSTING_BASE_PATH"
+flag "--main-library-name <main-library-name>" help="The main package library" default="ReportKit" env="MAIN_LIBRARY_NAME"
+flag "--serve" help="Start a Python HTTP server after building"
+'''
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-# assay format has no --lint flag, so format then compare the diff
-before=$(git diff)
-assay format .
-if [[ "$before" != "$(git diff)" ]]; then
-    git diff
-    echo "formatting changed files: commit the result of 'mise run format'" >&2
-    exit 1
+Scripts/ci-annotate.sh executor xcodebuild docc\
+    --enable-clining\
+    --platform "${usage_platform?}"\
+    --hosting-base-path "${usage_hosting_base_path?}"\
+    --output-path "public"\
+    --derived-data ".build"\
+    --verbose
+if [[ "${usage_serve:-}" == "true" ]]; then
+    python3 -m http.server -d public
 fi
-assay linter code ./Sources --reporter console --config-file .swiftlint.yml
-assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml
 '''

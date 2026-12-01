@@ -2,45 +2,49 @@
 
 import PackageDescription
 
-let kit = "swift-git-provider-kit"
+let gitProviderKit = "swift-git-provider-kit"
+let settings: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 
 let package = Package(
     name: "swift-report-kit",
     platforms: [.macOS(.v13), .iOS(.v16)],
     products: [
         .library(name: "ReportKit", targets: ["ReportKit"]),
-        .library(name: "ReportKitPublishing", targets: ["ReportKitPublishing"])
+        .library(name: "ReportKitCI", targets: ["ReportKitCI"]),
+        .library(name: "ReportKitGitHub", targets: ["ReportKitGitHub"]),
+        .library(name: "ReportKitGitLab", targets: ["ReportKitGitLab"]),
+        .library(name: "ReportKitPullRequest", targets: ["ReportKitPullRequest"])
     ],
     dependencies: [
         .package(url: "https://github.com/amine2233/swift-git-provider-kit", from: "1.1.0")
     ],
     targets: [
+        .target(name: "ReportKit", swiftSettings: settings),
+        .target(name: "ReportKitCI", dependencies: ["ReportKit"], swiftSettings: settings),
+        .target(name: "ReportKitGitHub", dependencies: ["ReportKit", "ReportKitCI"], swiftSettings: settings),
+        .target(name: "ReportKitGitLab", dependencies: ["ReportKit", "ReportKitCI"], swiftSettings: settings),
         .target(
-            name: "ReportKit",
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .target(
-            name: "ReportKitPublishing",
+            name: "ReportKitPullRequest",
             dependencies: [
-                .target(name: "ReportKit"),
-                .product(name: "GitProviderModel", package: kit),
-                .product(name: "GitProviderNetwork", package: kit)
+                "ReportKit",
+                "ReportKitCI",
+                .product(name: "GitProviderModel", package: gitProviderKit),
+                .product(name: "GitProviderNetwork", package: gitProviderKit)
             ],
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            swiftSettings: settings
         ),
+        .testTarget(name: "ReportKitTests", dependencies: ["ReportKit"], swiftSettings: settings),
+        .testTarget(name: "ReportKitCITests", dependencies: ["ReportKitCI"], swiftSettings: settings),
+        .testTarget(name: "ReportKitGitHubTests", dependencies: ["ReportKitGitHub"], swiftSettings: settings),
+        .testTarget(name: "ReportKitGitLabTests", dependencies: ["ReportKitGitLab"], swiftSettings: settings),
         .testTarget(
-            name: "ReportKitTests",
-            dependencies: [.target(name: "ReportKit")],
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .testTarget(
-            name: "ReportKitPublishingTests",
+            name: "ReportKitPullRequestTests",
             dependencies: [
-                .target(name: "ReportKitPublishing"),
-                .product(name: "GitProviderModel", package: kit),
-                .product(name: "GitProviderNetwork", package: kit)
+                "ReportKitPullRequest",
+                .product(name: "GitProviderModel", package: gitProviderKit),
+                .product(name: "GitProviderNetwork", package: gitProviderKit)
             ],
-            swiftSettings: [.swiftLanguageMode(.v5)]
+            swiftSettings: settings
         )
     ]
 )

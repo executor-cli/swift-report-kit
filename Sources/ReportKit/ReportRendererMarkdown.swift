@@ -2,7 +2,7 @@ import Foundation
 
 /// Standard Markdown: tables with escaped `|`, `<details>`, ✅ ❌ ⚠️ for status, and links to source lines.
 struct ReportRendererMarkdown: ReportRenderer {
-    let linker: any SourceLinker
+    let linker: (any SourceLinker)?
 
     func render(_ blocks: [ReportBlock]) -> String {
         let body = renderBody(blocks)
@@ -36,6 +36,7 @@ struct ReportRendererMarkdown: ReportRenderer {
         let body = renderBody(blocks)
         let head = "<details>\n<summary>\(summary)</summary>"
         guard !body.isEmpty else { return head + "\n</details>" }
+
         return head + "\n\n" + body + "\n\n</details>"
     }
 
@@ -56,7 +57,7 @@ struct ReportRendererMarkdown: ReportRenderer {
     private func renderCell(_ cell: ReportCell) -> String {
         let text = escape(cell.text)
         guard let location = cell.location,
-              let url = linker.link(file: location.file, line: location.line)
+              let url = linker?.link(file: location.file, line: location.line)
         else { return text }
 
         return "[\(text)](\(url))"

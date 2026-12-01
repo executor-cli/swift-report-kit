@@ -1,0 +1,9 @@
+# Keeps actions/checkout and the pinned amine2233/ci-shared refs up to date.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci

@@ -2,6 +2,7 @@ import Foundation
 import GitProviderModel
 import GitProviderNetwork
 import ReportKit
+import ReportKitCI
 
 /// Publishes a report as one comment on a pull request or merge request.
 ///

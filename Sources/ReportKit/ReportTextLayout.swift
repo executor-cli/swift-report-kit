@@ -36,11 +36,13 @@ struct ReportTextLayout {
     private func renderDetails(summary: String, blocks: [ReportBlock]) -> String {
         let body = renderBody(blocks)
         guard !body.isEmpty else { return style(summary, .bold) }
+
         return style(summary, .bold) + "\n" + indent(body, by: 2)
     }
 
     private func renderTable(_ table: ReportTable) -> String {
         guard !table.columns.isEmpty else { return "" }
+
         let titles = table.columns.map(flatten)
         let rows = table.normalizedRows.map { $0.map { flatten($0.text) } }
         let widths = titles.indices.map { column in

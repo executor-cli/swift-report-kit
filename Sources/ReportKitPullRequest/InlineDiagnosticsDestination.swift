@@ -2,6 +2,7 @@ import Foundation
 import GitProviderModel
 import GitProviderNetwork
 import ReportKit
+import ReportKitCI
 
 /// Publishes each error and warning as a comment on its line of the diff, like Danger.
 ///
@@ -45,6 +46,7 @@ public struct InlineDiagnosticsDestination: ReportDestination {
         let wantedPrints = Set(wanted.map(\.fingerprint))
         for comment in existing {
             guard let print = Self.fingerprint(in: comment.body) else { continue }
+
             if wantedPrints.contains(print) {
                 known.insert(print)
             } else {
@@ -54,6 +56,7 @@ public struct InlineDiagnosticsDestination: ReportDestination {
         var created = 0
         for diagnostic in wanted where !known.contains(diagnostic.fingerprint) {
             guard created < limit, let location = diagnostic.location else { continue }
+
             created += 1
             known.insert(diagnostic.fingerprint)
             let request = DiffCommentRequest(
@@ -76,8 +79,10 @@ public struct InlineDiagnosticsDestination: ReportDestination {
 
     static func fingerprint(in body: String) -> String? {
         guard body.hasPrefix(markerPrefix) else { return nil }
+
         let rest = body.dropFirst(markerPrefix.count)
         guard let end = rest.range(of: " -->") else { return nil }
-        return String(rest[rest.startIndex..<end.lowerBound])
+
+        return String(rest[rest.startIndex ..< end.lowerBound])
     }
 }

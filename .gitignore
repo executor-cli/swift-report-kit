@@ -4,3 +4,5 @@
 xcuserdata/
 DerivedData/
 *.log
+/public
+.env.local

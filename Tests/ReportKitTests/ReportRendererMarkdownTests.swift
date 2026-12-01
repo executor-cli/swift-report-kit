@@ -2,20 +2,8 @@ import Testing
 @testable import ReportKit
 
 struct ReportRendererMarkdownTests {
-    private let local = ReportRendererMarkdown(linker: SourceLinkerFactory.make(environment: [:]))
-    private let gitHub = ReportRendererMarkdown(
-        linker: SourceLinkerFactory.make(environment: [
-            "GITHUB_SERVER_URL": "https://github.com",
-            "GITHUB_REPOSITORY": "org/repo",
-            "GITHUB_SHA": "abc123"
-        ])
-    )
-    private let gitLab = ReportRendererMarkdown(
-        linker: SourceLinkerFactory.make(environment: [
-            "CI_PROJECT_URL": "https://gitlab.com/group/project",
-            "CI_COMMIT_SHA": "def456"
-        ])
-    )
+    private let local = ReportRendererMarkdown(linker: nil)
+    private let linked = ReportRendererMarkdown(linker: SourceLinkerMock())
     private let location = ReportLocation(file: "Sources/Foo.swift", line: 12)
 
     @Test
@@ -81,37 +69,27 @@ struct ReportRendererMarkdownTests {
     }
 
     @Test
-    func linksCellsToTheSourceLineOnGitHub() {
+    func linksCellsToTheSourceLine() {
         let table = ReportTable(columns: ["Where"], rows: [[ReportCell("Foo.swift:12", location: location)]])
 
-        let output = gitHub.render([.table(table)])
+        let output = linked.render([.table(table)])
 
-        let link = "https://github.com/org/repo/blob/abc123/Sources/Foo.swift#L12"
+        let link = "https://example.com/Sources/Foo.swift#L12"
         #expect(output == "| Where |\n| --- |\n| [Foo.swift:12](\(link)) |\n")
     }
 
     @Test
-    func linksCellsToTheSourceLineOnGitLab() {
-        let table = ReportTable(columns: ["Where"], rows: [[ReportCell("Foo.swift:12", location: location)]])
-
-        let output = gitLab.render([.table(table)])
-
-        let link = "https://gitlab.com/group/project/-/blob/def456/Sources/Foo.swift#L12"
-        #expect(output == "| Where |\n| --- |\n| [Foo.swift:12](\(link)) |\n")
-    }
-
-    @Test
-    func leavesCellsWithoutLinkWhenRunningLocally() {
+    func leavesCellsWithoutLinkWithoutALinker() {
         let table = ReportTable(columns: ["Where"], rows: [[ReportCell("Foo.swift:12", location: location)]])
 
         #expect(local.render([.table(table)]) == "| Where |\n| --- |\n| Foo.swift:12 |\n")
     }
 
     @Test
-    func leavesCellsWithoutLocationUnlinkedOnGitHub() {
+    func leavesCellsWithoutLocationUnlinked() {
         let table = ReportTable(columns: ["Where"], rows: [["Foo.swift:12"]])
 
-        #expect(gitHub.render([.table(table)]) == "| Where |\n| --- |\n| Foo.swift:12 |\n")
+        #expect(linked.render([.table(table)]) == "| Where |\n| --- |\n| Foo.swift:12 |\n")
     }
 
     @Test

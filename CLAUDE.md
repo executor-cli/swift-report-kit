@@ -1,7 +1,11 @@
 # CLAUDE.md
 
 Swift package `swift-report-kit` (product `ReportKit`): report content as data, rendered as console,
-plain text or Markdown. Foundation only, Swift 5 language mode, macOS 13+ and Linux.
+plain text or Markdown. Swift 5 language mode, macOS 13+ and Linux.
+
+`ReportKit` stays Foundation only and knows nothing about CI. CI code lives in its own products:
+`ReportKitCI` (shared, provider-free), `ReportKitGitHub`, `ReportKitGitLab`, and `ReportKitPullRequest`
+(the only one that depends on `swift-git-provider-kit`).
 
 ## Conventions
 

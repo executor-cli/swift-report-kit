@@ -1,6 +1,7 @@
 import Foundation
+import ReportKit
 import Testing
-@testable import ReportKit
+@testable import ReportKitCI
 
 struct ReportStoreTests {
     @Test

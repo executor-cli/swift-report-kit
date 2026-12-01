@@ -20,7 +20,7 @@ public enum ReportAlignment: String, Codable, Sendable, Equatable {
     case trailing
 }
 
-/// A line in a source file, linked to by renderers when the CI environment allows it.
+/// A line in a source file, linked to by the Markdown renderer when it has a ``SourceLinker``.
 public struct ReportLocation: Codable, Sendable, Equatable {
     /// The path of the file, relative to the root of the repository.
     public var file: String
@@ -99,6 +99,7 @@ public enum ReportBlock: Codable, Sendable, Equatable {
 extension ReportTable {
     var visibleRows: [[ReportCell]] {
         guard let maxRows else { return rows }
+
         return Array(rows.prefix(max(0, maxRows)))
     }
 
