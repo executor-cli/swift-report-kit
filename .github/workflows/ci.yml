@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 jobs:
-  # Lint + PR title check (pull requests only) and `mise run test` on macOS (and Linux when enabled).
+  # Lint and `mise run test` on macOS (and Linux when enabled).
   ci:
     permissions:
       contents: read
@@ -19,7 +19,7 @@ jobs:
       enable-linux: true
       enable-lint: true
       enable-coverage: false
-      enable-title-check: true
+      enable-title-check: false
 
   # What the shared workflow cannot express: every Apple platform (and the sample app, if any).
   apple-platforms:

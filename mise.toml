@@ -114,17 +114,6 @@ description = "Lint code documentation (assay)"
 run = "assay linter code ./Sources --reporter console --config-file .swiftlint-missingdoc.yml"
 
 
-# Used by CI's title-check job; GITHUB_TOKEN / COMMENT_TARGET come from the workflow.
-[tasks.check_merge_request_title]
-description = "Lint the pull request title and post the result as a PR comment."
-tools = { "github:executor-cli/executor" = "0.28.5" }
-run = '''
-#!/usr/bin/env bash
-set -euo pipefail
-# executor reads the GitLab variable CI_MERGE_REQUEST_TITLE: fill it from the pull request.
-export CI_MERGE_REQUEST_TITLE=$(gh pr view "${COMMENT_TARGET?}" --json title -q .title)
-executor check-ci merge-request-title --post-comment --comment-token "${GITHUB_TOKEN?}" --comment-target "${COMMENT_TARGET?}"
-'''
 
 [tasks.lint]
 description = "Run all static checks (format + code + documentation)"
