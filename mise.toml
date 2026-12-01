@@ -4,6 +4,8 @@
 
 [tools]
 swift = "6.4.2"
+# Required by the release and build_documentations tasks.
+"github:executor-cli/executor" = "0.28.5"
 # assay 1.1.6 embeds its SwiftLint configs in the binary: the release tarball works as is.
 "github:executor-cli/assay-cli" = "1.1.6"
 
@@ -71,7 +73,6 @@ done
 
 [tasks.release]
 description = "Run semantic-release. Use --dry-run to preview without publishing."
-tools = { "github:executor-cli/executor" = "0.28.5" }
 usage = '''
 flag "-d --dry-run" help="Preview the release without publishing (no tag, no commit, no GitHub Release)"
 flag "--write-change-log" help="Enable writing a changelog"
@@ -121,7 +122,6 @@ depends = ["check_format", "check_code", "check_documentation"]
 
 [tasks.build_documentations]
 description = "Build the documentation using docc"
-tools = { "github:executor-cli/executor" = "0.28.5" }
 usage = '''
 arg <platform> help="The default platform" default="macOS" {
     choices "iOS" "macOS"
